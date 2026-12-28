@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TA3LXE QSL İndirme Portalı</title>
+<meta name="description" content="TA3LXE QSL kartı arama ve indirme portalı. Çağrı işaretinizi yazın, kartınızı bulun ve indirin.">
+<style>
+body{font-family:system-ui,Arial,sans-serif;margin:0;background:#0f172a;color:#e2e8f0}
+header,main{max-width:1000px;margin:auto;padding:24px}
+h1{margin:0 0 8px}.sub{color:#94a3b8}
+input{width:100%;box-sizing:border-box;padding:14px;font-size:18px;border-radius:10px;border:1px solid #334155;background:#1e293b;color:#fff;text-transform:uppercase}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;margin-top:20px}
+.card{background:#1e293b;border-radius:12px;padding:12px}.card img{width:100%;border-radius:8px;display:block}
+button,a.btn{display:inline-block;margin-top:10px;padding:10px 14px;border:0;border-radius:8px;background:#0ea5e9;color:#fff;font-weight:700;cursor:pointer;text-decoration:none}
+#status{margin-top:14px;color:#94a3b8}
+</style>
+</head>
+<body>
+<header>
+<h1>📻 TA3LXE QSL İndirme Portalı</h1>
+<p class="sub">QSL kartınızı indirmek için çağrı işaretinizi yazın. / Enter your callsign to find and download your QSL card. 73!</p>
+<p><a class="btn" href="https://www.qrz.com/db/TA3LXE" target="_blank" rel="noopener">QRZ: TA3LXE</a></p>
+<input id="q" placeholder="Çağrı işareti / Callsign (örn. TA2BI)" autocomplete="off">
+<div id="status">Kartlar yükleniyor…</div>
+</header>
+<main><div class="grid" id="grid"></div></main>
+<script>
+const OWNER='erenclk0916-cloud', REPO='ta3lxe-qsl', FOLDER='qsl';
+let cards=[];
+const grid=document.getElementById('grid'), status=document.getElementById('status'), q=document.getElementById('q');
+function render(){
+  const term=q.value.trim().toUpperCase();
+  const list=cards.filter(c=>!term||c.name.toUpperCase().includes(term));
+  grid.innerHTML='';
+  status.textContent=cards.length? (list.length+' kart gösteriliyor / cards shown ('+cards.length+' toplam / total)') : 'Henüz kart yüklenmedi. / No cards uploaded yet.';
+  list.forEach(c=>{
+    const d=document.createElement('div'); d.className='card';
+    const img=document.createElement('img'); img.loading='lazy'; img.src=c.download_url; img.alt=c.name;
+    const p=document.createElement('p'); p.textContent=c.name;
+    const b=document.createElement('button'); b.textContent='⬇ İndir / Download';
+    b.onclick=async()=>{const r=await fetch(c.download_url);const blob=await r.blob();const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=c.name;a.click();URL.revokeObjectURL(a.href);};
+    d.append(img,p,b); grid.append(d);
+  });
+}
+q.addEventListener('input',render);
+fetch('https://api.github.com/repos/'+OWNER+'/'+REPO+'/contents/'+FOLDER)
+ .then(r=>r.ok?r.json():[])
+ .then(files=>{cards=(Array.isArray(files)?files:[]).filter(f=>/\.(jpe?g|png|webp|gif)$/i.test(f.name));render();})
+ .catch(()=>{status.textContent='Kartlar yüklenemedi. / Could not load cards.';});
+</script>
+</body>
+</html>
